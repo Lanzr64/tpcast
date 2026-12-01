@@ -7,7 +7,7 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 - Minecraft：1.20.1
 - Minecraft Forge：47.3.0（Forge 47 系列）
 - Java：17
-- 当前模组版本：`1.20.1-forge-0.2.9`
+- 当前模组版本：`1.20.1-forge-0.2.17`
 
 模组功能由服务器提供；服务器需要安装本模组，客户端可以不安装。
 
@@ -21,10 +21,11 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 | --- | --- |
 | `/home` | 返回当前玩家设置的床或重生锚点位置。没有重生位置时无法使用。 |
 | `/spawn` | 传送到主世界的世界重生点。 |
+| `/rtp` | 在主世界随机选一列，寻找安全落点；必要时在脚下放一块石砖。默认落点位于世界出生点周围 1000–5000 格。也可使用 `/tyj rtp`。成功传送默认增加 1.5 级过载，全服共用 10 秒冷却。 |
 | `/custp` | 打开 27 格坐标传送界面；也可使用 `/tyj custp`。左侧投入配置的 X 物品，右侧投入配置的 Z 物品；不同物品的距离会累加。点击雪球/烈焰弹按钮切换对应坐标的正负，点击中心末影珍珠确认后传送到当前维度的 `(X, 320, Z)`。直接关闭界面会返还投入物品。 |
 | `/custp help` | 向调用玩家列出当前配置中 X、Z 两轴可用的物品 ID 及每件对应的格数；也可使用 `/tyj custp help`。 |
-| `/back` | 返回最近一次死亡位置；使用后清除该死亡记录。 |
-| `/back-safe` | 在死亡点附近寻找安全站立位置后返回；成功后清除死亡记录。与 `/back` 共用同一条记录。 |
+| `/back` | 返回最近一次死亡位置；使用后清除该死亡记录。与 `/back-safe` 共用玩家个人的 10 秒冷却。 |
+| `/back-safe` | 在死亡点附近寻找安全站立位置后返回；成功后清除死亡记录。与 `/back` 共用同一条记录和玩家个人的 10 秒冷却。 |
 | `/mark` | 显示个人标记列表及当前标记操作的过载消耗。 |
 | `/mark set <名称>` | 在当前位置创建或更新个人标记。名称含空格时请用引号括起。 |
 | `/mark go <名称>` | 传送到指定个人标记，可跨维度。 |
@@ -60,7 +61,7 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 | 命令 | 说明 |
 | --- | --- |
 | `/repair` | 修复主手和副手中可损坏的物品；成功修复时增加过载。 |
-| `/trashcan` | 打开临时垃圾桶界面；关闭界面时其中物品会被清除。 |
+| `/trashcan` | 打开临时垃圾桶界面；支持用 Shift 点击在垃圾桶与玩家物品栏之间快速移动物品，关闭界面时垃圾桶中剩余物品会被清除。 |
 | `/cast-off` | 丢弃玩家背包中的全部物品。 |
 | `/tyjtyj` | 掉落一份熟鸡肉，并增加过载。 |
 | `/hat` | 将头盔栏物品与手上的物品交换。 |
@@ -86,6 +87,7 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 | `home cost` | `0.25` | `/home` 与 `/tyjtyj` 消耗。 |
 | `tpa cost` | `1.5` | 玩家间传送消耗。 |
 | `spawn cost` | `1.0` | `/spawn` 消耗。 |
+| `random tp cost` | `1.5` | `/rtp` 成功传送后的过载消耗。 |
 | `mark base cost` | `0.8` | `/mark` 列表及标记传送的基础消耗。 |
 | `mark add cost` | `0.2` | 每个已保存标记增加的消耗。 |
 | `assist cost` | `2.0` | `/cast-assist` 施术者增加的过载。 |
@@ -115,6 +117,30 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 | `enable beacon` | `/beacon`、`/debeacon` |
 | `enable body` | `/hat` |
 | `enable custp` | `/custp`、`/custp help` 及对应的 `/tyj` 命令 |
+| `enable random tp` | `/rtp`、`/tyj rtp` |
+
+### 随机传送
+
+随机传送固定前往主世界。默认以世界出生点为中心，在距中心 1000–5000 格的范围内选定一个 X/Z 坐标，仅加载这一列所在的区块。从最高可建造高度向下检查脚下、脚部和头部是否安全；找到天然落点就传送。若整列没有天然安全落点，则在这一列中寻找两格高的安全空间，在脚下放置一块石砖并传送。不会清除其他方块，也不会因为落点不安全而重新选择 X/Z。若配置范围与世界边界没有可用交点、该列没有两格安全空间，或服务器拒绝放置石砖，则会失败。仅在成功传送后启动全服共享的 10 秒冷却。`/back` 和 `/back-safe` 使用另一个按玩家保存的共享时间戳，只在成功返回死亡点后开始 10 秒冷却。
+
+旧配置中的 `max attempts` 已不再使用，可以删除。
+
+| 配置项 | 默认值 | 说明 |
+| --- | ---: | --- |
+| `RANDOM TELEPORT.min radius` | `1000` | 距离中心的最小半径，单位为格。 |
+| `RANDOM TELEPORT.max radius` | `5000` | 最大半径，必须大于最小半径。 |
+| `RANDOM TELEPORT.use world spawn center` | `true` | 使用主世界出生点作为中心。 |
+| `RANDOM TELEPORT.center x` | `0` | 上一项为 `false` 时使用的固定中心 X 坐标。 |
+| `RANDOM TELEPORT.center z` | `0` | 上一项为 `false` 时使用的固定中心 Z 坐标。 |
+
+```toml
+["RANDOM TELEPORT"]
+"min radius" = 1000
+"max radius" = 5000
+"use world spawn center" = true
+"center x" = 0
+"center z" = 0
+```
 
 ### 坐标传送
 
@@ -143,7 +169,7 @@ Teleport Cast 是一个面向 Minecraft 1.20.1、基于 Minecraft Forge 的传�
 
 ## 安装
 
-将构建好的 `tpcast-1.20.1-forge-0.2.9.jar` 放入 Forge 1.20.1 服务器的 `mods` 目录，然后启动服务器。`/beacon` 数据保存在当前世界目录下的 `tpcast_beacons/` 文件夹。
+将构建好的 `tpcast-1.20.1-forge-0.2.17.jar` 放入 Forge 1.20.1 服务器的 `mods` 目录，然后启动服务器。`/beacon` 数据保存在当前世界目录下的 `tpcast_beacons/` 文件夹。
 
 ## 从源码构建
 

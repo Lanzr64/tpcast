@@ -23,6 +23,7 @@ public class tpCastTag {
     public final String HomeDimAlias = "homeDim";
     public final String BackPosAlias = "backPos";
     public final String BackDimAlias = "backDim";
+    private static final String BACK_COMMAND_COOLDOWN_ALIAS = "backCommandCooldownUntil";
     public final String CoolDownStampAlias = "stamp";
 
     public tpCastTag(ServerPlayer player) {
@@ -72,6 +73,14 @@ public class tpCastTag {
 
     public long getCoolDownStamp() {
         return mTag.getLong(CoolDownStampAlias);
+    }
+
+    public long getBackCommandCooldownUntil() {
+        return mTag.getLong(BACK_COMMAND_COOLDOWN_ALIAS);
+    }
+
+    public void setBackCommandCooldownUntil(long timestamp) {
+        mTag.putLong(BACK_COMMAND_COOLDOWN_ALIAS, timestamp);
     }
 
     private long remainingCoolDown(long now) {

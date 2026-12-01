@@ -50,7 +50,7 @@ public final class SafePositionFinder {
         return null;
     }
 
-    private static boolean isSafeStand(ServerLevel level, BlockPos groundPos) {
+    static boolean isSafeStand(ServerLevel level, BlockPos groundPos) {
         BlockState ground = level.getBlockState(groundPos);
         BlockState feet = level.getBlockState(groundPos.above());
         BlockState head = level.getBlockState(groundPos.above(2));

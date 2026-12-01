@@ -42,6 +42,9 @@ public class Config
     public static final ConfigEntry<ForgeConfigSpec.DoubleValue, Double> LEVEL_COST_SPAWN = new ConfigEntry<>(BUILDER
             .comment("spawn cost level")
             .defineInRange("spawn cost", 1.f, 0.f, 10000.f));
+    public static final ConfigEntry<ForgeConfigSpec.DoubleValue, Double> LEVEL_COST_RANDOM_TP = new ConfigEntry<>(BUILDER
+            .comment("random teleport cost level")
+            .defineInRange("random tp cost", 1.5d, 0d, 10000d));
     public static final ConfigEntry<ForgeConfigSpec.DoubleValue, Double> LEVEL_COST_MARK_BASE = new ConfigEntry<>(BUILDER
             .comment("mark base cost level")
             .defineInRange("mark base cost", 0.8f, 0.f, 10000.f));
@@ -114,6 +117,9 @@ public class Config
     public static final ConfigEntry<ForgeConfigSpec.BooleanValue, Boolean> ENABLE_CUSTP = new ConfigEntry<>(BUILDER
             .comment("enable /custp, /custp help, and their /tyj aliases")
             .define("enable custp", true));
+    public static final ConfigEntry<ForgeConfigSpec.BooleanValue, Boolean> ENABLE_RANDOM_TP = new ConfigEntry<>(BUILDER
+            .comment("enable /rtp and /tyj rtp commands")
+            .define("enable random tp", true));
 
     static { BUILDER.pop(); }
 
@@ -133,6 +139,24 @@ public class Config
     public static final ConfigEntry<ForgeConfigSpec.ConfigValue<List<? extends String>>, List<? extends String>> CUSTP_Z_ITEMS = new ConfigEntry<>(BUILDER
             .comment("Z coordinate items: item ID=blocks per item; multiple entries are added together")
             .defineList("z items", List.of("minecraft:emerald=10", "minecraft:emerald_block=100"), entry -> entry instanceof String));
+    static { BUILDER.pop(); }
+
+    static { BUILDER.push("RANDOM TELEPORT"); }
+    public static final ConfigEntry<ForgeConfigSpec.IntValue, Integer> RANDOM_TP_MIN_RADIUS = new ConfigEntry<>(BUILDER
+            .comment("minimum distance from the center in blocks")
+            .defineInRange("min radius", 1000, 0, 29_999_984));
+    public static final ConfigEntry<ForgeConfigSpec.IntValue, Integer> RANDOM_TP_MAX_RADIUS = new ConfigEntry<>(BUILDER
+            .comment("maximum distance from the center in blocks; must be greater than min radius")
+            .defineInRange("max radius", 5000, 0, 29_999_984));
+    public static final ConfigEntry<ForgeConfigSpec.BooleanValue, Boolean> RANDOM_TP_USE_WORLD_SPAWN = new ConfigEntry<>(BUILDER
+            .comment("use the overworld spawn point as the center; otherwise use center x and center z")
+            .define("use world spawn center", true));
+    public static final ConfigEntry<ForgeConfigSpec.IntValue, Integer> RANDOM_TP_CENTER_X = new ConfigEntry<>(BUILDER
+            .comment("fixed center X when use world spawn center is false")
+            .defineInRange("center x", 0, -29_999_984, 29_999_984));
+    public static final ConfigEntry<ForgeConfigSpec.IntValue, Integer> RANDOM_TP_CENTER_Z = new ConfigEntry<>(BUILDER
+            .comment("fixed center Z when use world spawn center is false")
+            .defineInRange("center z", 0, -29_999_984, 29_999_984));
     static { BUILDER.pop(); }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
