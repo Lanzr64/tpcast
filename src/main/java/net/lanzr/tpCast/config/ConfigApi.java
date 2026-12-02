@@ -1,23 +1,29 @@
-package net.lanzr.tpCast.api;
+package net.lanzr.tpCast.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ConfigApi {
-    public static final List<ConfigEntry<?, ?>> ENTRIES = new ArrayList<>();
+public final class ConfigApi {
+    static final List<ConfigEntry<?, ?>> ENTRIES = new ArrayList<>();
+
+    private ConfigApi() {
+    }
+
     public static class ConfigEntry<T extends ModConfigSpec.ConfigValue<P>, P> {
         private final T configValue;
-        private P value;
+        // Player events may still read configuration after NeoForge unloads it.
+        private volatile P value;
 
         public ConfigEntry(T configValue) {
             this.configValue = configValue;
+            this.value = configValue.getDefault();
             ENTRIES.add(this);
         }
 
-        public void load() {
-            this.value = configValue.get();
+        void refresh() {
+            value = configValue.get();
         }
 
         public P get() {

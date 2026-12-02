@@ -1,30 +1,18 @@
 package net.lanzr.tpCast.config;
 
+import net.lanzr.tpCast.config.ConfigApi.ConfigEntry;
 import net.lanzr.tpCast.tpCast;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-import net.lanzr.tpCast.api.ConfigApi;
-import net.lanzr.tpCast.api.ConfigApi.ConfigEntry;
+import java.util.List;
 
 @EventBusSubscriber(modid = tpCast.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class Config
 {
     static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
-
-
-    @SubscribeEvent
-    static void onLoad(final ModConfigEvent event)
-    {
-        for (ConfigEntry<?, ?> entry : ConfigApi.ENTRIES) {
-            entry.load();
-        }
-    }
     // ============ TPCAST COMMON SETUP ============
     static { BUILDER.push("TPCAST COMMON SETUP"); }
 
@@ -58,6 +46,9 @@ public class Config
     public static final ConfigEntry<ModConfigSpec.DoubleValue, Double> LEVEL_COST_SPAWN = new ConfigEntry<>(BUILDER
             .comment("spawn cost level")
             .defineInRange("spawn cost", 1.f, 0.f, 10000.f));
+    public static final ConfigEntry<ModConfigSpec.DoubleValue, Double> LEVEL_COST_RANDOM_TP = new ConfigEntry<>(BUILDER
+            .comment("random teleport cost level")
+            .defineInRange("random tp cost", 1.5d, 0d, 10000d));
     public static final ConfigEntry<ModConfigSpec.DoubleValue, Double> LEVEL_COST_MARK_BASE = new ConfigEntry<>(BUILDER
             .comment("mark base cost level")
             .defineInRange("mark base cost", 0.8f, 0.f, 10000.f));
@@ -127,9 +118,68 @@ public class Config
     public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> ENABLE_BODY = new ConfigEntry<>(BUILDER
             .comment("enable /hat /body /leg /boot command (force change armor part)")
             .define("enable body", true));
+    public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> ENABLE_CUSTP = new ConfigEntry<>(BUILDER
+            .comment("enable /custp, /custp help, and their /tyj aliases")
+            .define("enable custp", true));
+    public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> ENABLE_RANDOM_TP = new ConfigEntry<>(BUILDER
+            .comment("enable /rtp and /tyj rtp commands")
+            .define("enable random tp", true));
 
+    static { BUILDER.pop(); }
+
+    static { BUILDER.push("CUSTOM TELEPORT"); }
+    public static final ConfigEntry<ModConfigSpec.IntValue, Integer> CUSTP_PERMISSION_LEVEL = new ConfigEntry<>(BUILDER
+            .comment("minimum permission level for /custp; 0 allows all players")
+            .defineInRange("permission level", 0, 0, 4));
+    public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> CUSTP_OVERWORLD_ONLY = new ConfigEntry<>(BUILDER
+            .comment("restrict /custp to the overworld")
+            .define("overworld only", false));
+    public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> CUSTP_CONSUME_ITEMS = new ConfigEntry<>(BUILDER
+            .comment("consume deposited coordinate items after a successful teleport")
+            .define("consume items", true));
+    private static final List<String> DEFAULT_X_ITEMS = List.of("minecraft:amethyst_shard=10", "minecraft:amethyst_block=100");
+    private static final List<String> DEFAULT_Z_ITEMS = List.of("minecraft:emerald=10", "minecraft:emerald_block=100");
+    public static final ConfigEntry<ModConfigSpec.ConfigValue<List<? extends String>>, List<? extends String>> CUSTP_X_ITEMS = new ConfigEntry<>(BUILDER
+            .comment("X coordinate items: item ID=blocks per item; multiple entries are added together")
+            .defineList("x items", DEFAULT_X_ITEMS, DEFAULT_X_ITEMS::getFirst, String.class::isInstance));
+    public static final ConfigEntry<ModConfigSpec.ConfigValue<List<? extends String>>, List<? extends String>> CUSTP_Z_ITEMS = new ConfigEntry<>(BUILDER
+            .comment("Z coordinate items: item ID=blocks per item; multiple entries are added together")
+            .defineList("z items", DEFAULT_Z_ITEMS, DEFAULT_Z_ITEMS::getFirst, String.class::isInstance));
+    static { BUILDER.pop(); }
+
+    static { BUILDER.push("RANDOM TELEPORT"); }
+    public static final ConfigEntry<ModConfigSpec.IntValue, Integer> RANDOM_TP_MIN_RADIUS = new ConfigEntry<>(BUILDER
+            .comment("minimum distance from the center in blocks")
+            .defineInRange("min radius", 1000, 0, 29_999_984));
+    public static final ConfigEntry<ModConfigSpec.IntValue, Integer> RANDOM_TP_MAX_RADIUS = new ConfigEntry<>(BUILDER
+            .comment("maximum distance from the center in blocks; must be greater than min radius")
+            .defineInRange("max radius", 5000, 0, 29_999_984));
+    public static final ConfigEntry<ModConfigSpec.BooleanValue, Boolean> RANDOM_TP_USE_WORLD_SPAWN = new ConfigEntry<>(BUILDER
+            .comment("use the overworld spawn point as the center; otherwise use center x and center z")
+            .define("use world spawn center", true));
+    public static final ConfigEntry<ModConfigSpec.IntValue, Integer> RANDOM_TP_CENTER_X = new ConfigEntry<>(BUILDER
+            .comment("fixed center X when use world spawn center is false")
+            .defineInRange("center x", 0, -29_999_984, 29_999_984));
+    public static final ConfigEntry<ModConfigSpec.IntValue, Integer> RANDOM_TP_CENTER_Z = new ConfigEntry<>(BUILDER
+            .comment("fixed center Z when use world spawn center is false")
+            .defineInRange("center z", 0, -29_999_984, 29_999_984));
     static { BUILDER.pop(); }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
+    @SubscribeEvent
+    public static void onConfigLoading(ModConfigEvent.Loading event) {
+        refresh(event);
+    }
+
+    @SubscribeEvent
+    public static void onConfigReloading(ModConfigEvent.Reloading event) {
+        refresh(event);
+    }
+
+    private static void refresh(ModConfigEvent event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            ConfigApi.ENTRIES.forEach(ConfigEntry::refresh);
+        }
+    }
 }
